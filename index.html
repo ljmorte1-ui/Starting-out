@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shape Copy Challenge</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: #0f0f1a;
+      color: #e0e0ff;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 24px 16px;
+    }
+
+    h1 {
+      font-size: 2rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      margin-bottom: 6px;
+      background: linear-gradient(135deg, #a78bfa, #60a5fa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #6b7280;
+      margin-bottom: 28px;
+    }
+
+    /* Shape selector */
+    .shape-selector {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .shape-btn {
+      background: #1e1e2e;
+      border: 2px solid #2d2d44;
+      color: #a0a0c0;
+      padding: 10px 20px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      transition: all 0.2s;
+    }
+
+    .shape-btn:hover {
+      border-color: #a78bfa;
+      color: #e0e0ff;
+    }
+
+    .shape-btn.active {
+      background: #2d1b69;
+      border-color: #a78bfa;
+      color: #e0e0ff;
+      box-shadow: 0 0 16px #a78bfa44;
+    }
+
+    /* Game area */
+    .game-area {
+      display: flex;
+      gap: 24px;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .panel-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #6b7280;
+    }
+
+    canvas {
+      border-radius: 14px;
+      display: block;
+    }
+
+    #targetCanvas {
+      background: #1a1a2e;
+      border: 2px solid #2d2d44;
+    }
+
+    #drawCanvas {
+      background: #1a1a2e;
+      border: 2px solid #2d2d44;
+      cursor: crosshair;
+      transition: border-color 0.2s;
+    }
+
+    #drawCanvas:hover {
+      border-color: #a78bfa66;
+    }
+
+    #drawCanvas.drawing {
+      border-color: #a78bfa;
+      box-shadow: 0 0 20px #a78bfa33;
+    }
+
+    /* Controls */
+    .controls {
+      display: flex;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .btn {
+      padding: 12px 28px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #7c3aed, #3b82f6);
+      color: white;
+      box-shadow: 0 4px 20px #7c3aed44;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 24px #7c3aed66;
+    }
+
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-secondary {
+      background: #1e1e2e;
+      border: 2px solid #2d2d44;
+      color: #a0a0c0;
+    }
+
+    .btn-secondary:hover {
+      border-color: #a78bfa;
+      color: #e0e0ff;
+    }
+
+    /* Score display */
+    #scorePanel {
+      margin-top: 28px;
+      text-align: center;
+      min-height: 110px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .score-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: #6b7280;
+      margin-bottom: 8px;
+    }
+
+    .score-number {
+      font-size: 5rem;
+      font-weight: 900;
+      line-height: 1;
+      background: linear-gradient(135deg, #f59e0b, #ef4444, #a78bfa);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      transition: all 0.4s;
+    }
+
+    .score-perfect { background: linear-gradient(135deg, #10b981, #34d399) !important; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .score-great   { background: linear-gradient(135deg, #3b82f6, #60a5fa) !important; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .score-good    { background: linear-gradient(135deg, #a78bfa, #c4b5fd) !important; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .score-ok      { background: linear-gradient(135deg, #f59e0b, #fbbf24) !important; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .score-low     { background: linear-gradient(135deg, #ef4444, #f87171) !important; -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+
+    .score-verdict {
+      font-size: 1.1rem;
+      font-weight: 600;
+      color: #a0a0c0;
+      margin-top: 8px;
+      letter-spacing: 0.05em;
+    }
+
+    /* Score bar */
+    .score-bar-wrap {
+      width: 280px;
+      height: 8px;
+      background: #1e1e2e;
+      border-radius: 4px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    .score-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #7c3aed, #3b82f6);
+      transition: width 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+      width: 0%;
+    }
+
+    .hint {
+      font-size: 0.78rem;
+      color: #4b5563;
+      margin-top: 6px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Shape Copy Challenge</h1>
+  <p class="subtitle">Recreate the shape as perfectly as you can</p>
+
+  <div class="shape-selector">
+    <button class="shape-btn active" data-shape="circle">Circle</button>
+    <button class="shape-btn" data-shape="square">Square</button>
+    <button class="shape-btn" data-shape="triangle">Triangle</button>
+    <button class="shape-btn" data-shape="star">Star</button>
+  </div>
+
+  <div class="game-area">
+    <div class="panel">
+      <span class="panel-label">Target Shape</span>
+      <canvas id="targetCanvas" width="300" height="300"></canvas>
+    </div>
+    <div class="panel">
+      <span class="panel-label">Your Drawing</span>
+      <canvas id="drawCanvas" width="300" height="300"></canvas>
+    </div>
+  </div>
+
+  <div class="controls">
+    <button class="btn btn-primary" id="submitBtn">Check Score</button>
+    <button class="btn btn-secondary" id="clearBtn">Clear</button>
+  </div>
+
+  <div id="scorePanel">
+    <div class="hint">Draw your shape above, then click "Check Score"</div>
+  </div>
+
+  <script>
+    const SIZE = 300;
+    const targetCanvas = document.getElementById('targetCanvas');
+    const drawCanvas = document.getElementById('drawCanvas');
+    const tCtx = targetCanvas.getContext('2d');
+    const dCtx = drawCanvas.getContext('2d');
+
+    let currentShape = 'circle';
+    let drawing = false;
+    let path = [];
+
+    // ── Draw target shapes ──────────────────────────────────────────────────
+
+    function drawTarget(shape) {
+      tCtx.clearRect(0, 0, SIZE, SIZE);
+      const cx = SIZE / 2, cy = SIZE / 2;
+      const r = 110;
+
+      tCtx.strokeStyle = '#a78bfa';
+      tCtx.lineWidth = 3;
+      tCtx.lineJoin = 'round';
+      tCtx.lineCap = 'round';
+      tCtx.shadowColor = '#a78bfa';
+      tCtx.shadowBlur = 12;
+
+      tCtx.beginPath();
+
+      if (shape === 'circle') {
+        tCtx.arc(cx, cy, r, 0, Math.PI * 2);
+
+      } else if (shape === 'square') {
+        const half = r * 0.9;
+        tCtx.rect(cx - half, cy - half, half * 2, half * 2);
+
+      } else if (shape === 'triangle') {
+        const h = r * Math.sqrt(3);
+        tCtx.moveTo(cx, cy - r);
+        tCtx.lineTo(cx + h / 2, cy + r / 2);
+        tCtx.lineTo(cx - h / 2, cy + r / 2);
+        tCtx.closePath();
+
+      } else if (shape === 'star') {
+        const outerR = r;
+        const innerR = r * 0.42;
+        const points = 5;
+        for (let i = 0; i < points * 2; i++) {
+          const angle = (i * Math.PI) / points - Math.PI / 2;
+          const rad = i % 2 === 0 ? outerR : innerR;
+          const x = cx + Math.cos(angle) * rad;
+          const y = cy + Math.sin(angle) * rad;
+          i === 0 ? tCtx.moveTo(x, y) : tCtx.lineTo(x, y);
+        }
+        tCtx.closePath();
+      }
+
+      tCtx.stroke();
+    }
+
+    // ── Freehand drawing ────────────────────────────────────────────────────
+
+    function getPos(e) {
+      const rect = drawCanvas.getBoundingClientRect();
+      const scaleX = SIZE / rect.width;
+      const scaleY = SIZE / rect.height;
+      if (e.touches) {
+        return {
+          x: (e.touches[0].clientX - rect.left) * scaleX,
+          y: (e.touches[0].clientY - rect.top) * scaleY
+        };
+      }
+      return {
+        x: (e.clientX - rect.left) * scaleX,
+        y: (e.clientY - rect.top) * scaleY
+      };
+    }
+
+    function startDraw(e) {
+      e.preventDefault();
+      drawing = true;
+      path = [];
+      drawCanvas.classList.add('drawing');
+      dCtx.clearRect(0, 0, SIZE, SIZE);
+      const pos = getPos(e);
+      path.push(pos);
+      dCtx.strokeStyle = '#60a5fa';
+      dCtx.lineWidth = 3;
+      dCtx.lineJoin = 'round';
+      dCtx.lineCap = 'round';
+      dCtx.shadowColor = '#60a5fa';
+      dCtx.shadowBlur = 8;
+      dCtx.beginPath();
+      dCtx.moveTo(pos.x, pos.y);
+    }
+
+    function moveDraw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      const pos = getPos(e);
+      path.push(pos);
+      dCtx.lineTo(pos.x, pos.y);
+      dCtx.stroke();
+    }
+
+    function endDraw(e) {
+      if (!drawing) return;
+      e.preventDefault();
+      drawing = false;
+      drawCanvas.classList.remove('drawing');
+      if (path.length > 1) {
+        dCtx.lineTo(path[0].x, path[0].y);
+        dCtx.stroke();
+      }
+    }
+
+    drawCanvas.addEventListener('mousedown', startDraw);
+    drawCanvas.addEventListener('mousemove', moveDraw);
+    drawCanvas.addEventListener('mouseup', endDraw);
+    drawCanvas.addEventListener('mouseleave', endDraw);
+    drawCanvas.addEventListener('touchstart', startDraw, { passive: false });
+    drawCanvas.addEventListener('touchmove', moveDraw, { passive: false });
+    drawCanvas.addEventListener('touchend', endDraw);
+
+    // ── Scoring via IoU ─────────────────────────────────────────────────────
+
+    function renderFilledTarget(shape) {
+      const off = document.createElement('canvas');
+      off.width = SIZE; off.height = SIZE;
+      const ctx = off.getContext('2d');
+      const cx = SIZE / 2, cy = SIZE / 2, r = 110;
+
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+
+      if (shape === 'circle') {
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+
+      } else if (shape === 'square') {
+        const half = r * 0.9;
+        ctx.rect(cx - half, cy - half, half * 2, half * 2);
+
+      } else if (shape === 'triangle') {
+        const h = r * Math.sqrt(3);
+        ctx.moveTo(cx, cy - r);
+        ctx.lineTo(cx + h / 2, cy + r / 2);
+        ctx.lineTo(cx - h / 2, cy + r / 2);
+        ctx.closePath();
+
+      } else if (shape === 'star') {
+        const outerR = r, innerR = r * 0.42, points = 5;
+        for (let i = 0; i < points * 2; i++) {
+          const angle = (i * Math.PI) / points - Math.PI / 2;
+          const rad = i % 2 === 0 ? outerR : innerR;
+          const x = cx + Math.cos(angle) * rad;
+          const y = cy + Math.sin(angle) * rad;
+          i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+      }
+
+      ctx.fill();
+      return ctx.getImageData(0, 0, SIZE, SIZE).data;
+    }
+
+    function renderFilledUser() {
+      if (path.length < 3) return null;
+      const off = document.createElement('canvas');
+      off.width = SIZE; off.height = SIZE;
+      const ctx = off.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.moveTo(path[0].x, path[0].y);
+      for (let i = 1; i < path.length; i++) {
+        ctx.lineTo(path[i].x, path[i].y);
+      }
+      ctx.closePath();
+      ctx.fill();
+      return ctx.getImageData(0, 0, SIZE, SIZE).data;
+    }
+
+    function calcIoU(targetData, userDataRaw) {
+      let intersection = 0, union = 0;
+      for (let i = 3; i < targetData.length; i += 4) {
+        const tFilled = targetData[i] > 128;
+        const uFilled = userDataRaw[i] > 128;
+        if (tFilled || uFilled) union++;
+        if (tFilled && uFilled) intersection++;
+      }
+      return union === 0 ? 0 : intersection / union;
+    }
+
+    // ── Score display ───────────────────────────────────────────────────────
+
+    function scoreClass(pct) {
+      if (pct >= 92) return 'score-perfect';
+      if (pct >= 78) return 'score-great';
+      if (pct >= 62) return 'score-good';
+      if (pct >= 45) return 'score-ok';
+      return 'score-low';
+    }
+
+    function verdict(pct) {
+      if (pct >= 92) return 'Flawless!';
+      if (pct >= 78) return 'Really close!';
+      if (pct >= 62) return 'Pretty good!';
+      if (pct >= 45) return 'Getting there…';
+      return 'Keep practicing!';
+    }
+
+    function showScore(pct) {
+      const panel = document.getElementById('scorePanel');
+      panel.innerHTML = `
+        <div class="score-label">Your Score</div>
+        <div class="score-number ${scoreClass(pct)}">${pct}%</div>
+        <div class="score-verdict">${verdict(pct)}</div>
+        <div class="score-bar-wrap">
+          <div class="score-bar-fill" id="scoreFill"></div>
+        </div>
+      `;
+      requestAnimationFrame(() => {
+        document.getElementById('scoreFill').style.width = pct + '%';
+      });
+    }
+
+    document.getElementById('submitBtn').addEventListener('click', () => {
+      if (path.length < 3) {
+        const panel = document.getElementById('scorePanel');
+        panel.innerHTML = `<div class="hint">Draw a shape first!</div>`;
+        return;
+      }
+      const targetData = renderFilledTarget(currentShape);
+      const userData = renderFilledUser();
+      if (!userData) {
+        return;
+      }
+      const iou = calcIoU(targetData, userData);
+      const pct = Math.round(iou * 100);
+      showScore(pct);
+    });
+
+    document.getElementById('clearBtn').addEventListener('click', () => {
+      dCtx.clearRect(0, 0, SIZE, SIZE);
+      path = [];
+      document.getElementById('scorePanel').innerHTML =
+        `<div class="hint">Draw your shape above, then click "Check Score"</div>`;
+    });
+
+    // ── Shape selector ──────────────────────────────────────────────────────
+
+    document.querySelectorAll('.shape-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.shape-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentShape = btn.dataset.shape;
+        drawTarget(currentShape);
+        dCtx.clearRect(0, 0, SIZE, SIZE);
+        path = [];
+        document.getElementById('scorePanel').innerHTML =
+          `<div class="hint">Draw your shape above, then click "Check Score"</div>`;
+      });
+    });
+
+    // ── Init ────────────────────────────────────────────────────────────────
+    drawTarget('circle');
+  </script>
+
+</body>
+</html>
